@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Monster maths battle test</title>
+<title>Math Monsters</title>
 <meta name="claude:search" content="A prototype battle screen for a maths monster-collecting game for grades 3 to 6. Pick one of 20 starter monsters (Beasts, Robots and Ghosts), roll dice and solve the addition and subtraction to hit or heal; a wrong answer makes a half-power Graze or Patch-up. A balance lab runs thousands of computer battles and shows each monster's win rate and every matchup as a heat map, and a roster table lets you edit health, speed and dice.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -31,7 +31,7 @@ nav{display:flex;gap:4px;flex-wrap:wrap}
 nav a{color:#fff;text-decoration:none;font:600 17px Fredoka,sans-serif;padding:12px 18px;border-radius:14px 14px 0 0;background:var(--teal2);min-height:44px}
 nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
 main{padding-block:24px 48px}
-.view[hidden]{display:none}
+.view[hidden],nav[hidden]{display:none}
 .note{color:var(--soft);font-size:14px;margin:6px 0 0}
 .btn{min-height:44px;padding:8px 18px;border-radius:12px;border:0;background:var(--teal);color:#fff;font:600 17px Fredoka,sans-serif}
 .btn.alt{background:var(--panel);color:var(--ink);border:2px solid var(--line)}
@@ -175,7 +175,7 @@ td input.mn{width:9em}
 </head>
 <body>
 <header><div class="wrap">
-  <h1>Monster maths battle test</h1>
+  <h1>Math Monsters</h1>
   <nav aria-label="Sections"><a href="#battle" id="nav-battle">Battle</a><a href="#lab" id="nav-lab">Balance lab</a><a href="#roster" id="nav-roster">Roster</a></nav>
 </div></header>
 <main class="wrap">
@@ -245,6 +245,8 @@ td input.mn{width:9em}
 <script src="art2/base.js"></script>
 <script src="art3/manifest.js"></script>
 <script src="art3/sprites.js"></script>
+<script src="config.js"></script>
+<script src="account.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -306,7 +308,7 @@ const avgMove = (mv, t) => MM.avgDice(MM.parseDice(mv.dice), t);
 // ---------- views ----------
 const VIEWS = ['battle', 'lab', 'roster'];
 function route() {
-  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'battle';
+  const v = !ACC.student && VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'battle';
   VIEWS.forEach(n => { $('#v-' + n).hidden = n !== v; $('#nav-' + n).toggleAttribute('aria-current', n === v); if (n === v) $('#nav-' + n).setAttribute('aria-current', 'page'); });
   if (v === 'lab' && !lab.ran) runLab();
   if (v === 'roster') renderTable();
@@ -326,6 +328,7 @@ const GRADES = {
   6: { k: 100, add: false, ex: '2,415 − 386', note: '4-digit numbers' },
 };
 let grade = (() => { try { const g = +localStorage.getItem('mm-grade'); return GRADES[g] ? g : 0; } catch (e) { return 0; } })();
+const ACC = window.MMAccount || { enabled: false, ready: Promise.resolve(null), record() {} };
 const G = () => GRADES[grade] || GRADES[3];
 const fmt = n => Number(n).toLocaleString('en-US');
 const jit = k => k === 1 ? 0 : (Math.random() - 0.5) * k;
@@ -353,6 +356,7 @@ function renderGrid() {
   if (!grade) { $('#gradePick').hidden = false; $('#pick').hidden = true; $('#fight').hidden = true; renderGrades(); return; }
   $('#gradePick').hidden = true;
   $('#gradeBtn').textContent = `Grade ${grade} · change`;
+  $('#gradeBtn').hidden = !!ACC.student;
   $('#pick').hidden = false; $('#fight').hidden = true;
   const me = pickMe && byId(pickMe);
   $('#pickTitle').textContent = me ? `Pick an opponent for ${me.name}` : 'Pick your monster';
@@ -541,6 +545,7 @@ async function end(won) {
   const loser = won ? '#sprFoe' : '#sprYou';
   await anim('faint', $(loser));
   const p = byId(B.p.id), e = byId(B.e.id);
+  ACC.record({ won, right: B.right, asked: B.asked, monster: B.p.id });
   say(`${won ? `You win! Wild ${esc(e.name)} is knocked out.` : `${esc(p.name)} is knocked out. Wild ${esc(e.name)} wins this time.`}<small>Sums right: ${B.right} of ${B.asked}.</small>`, won ? 'good' : 'bad');
   $('#act').innerHTML = `<div class="qbtns"><button class="btn sun" id="again">Rematch</button><button class="btn alt" id="newb">New battle</button></div>`;
   $('#again').addEventListener('click', () => startBattle(B.p.id, B.e.id));
@@ -667,7 +672,18 @@ $('#copy').addEventListener('click', async () => {
 
 // ---------- keep state across live reloads ----------
 window.claude?.hot?.snapshot?.(() => ({ roster }));
-const start = d => { if (d && validRoster(d.roster)) roster = d.roster; route(); };
+const start = async d => {
+  if (d && validRoster(d.roster)) roster = d.roster;
+  const me = await ACC.ready;
+  if (me) {
+    // Students play with the grade their teacher set, and only see the battle.
+    grade = GRADES[me.grade] ? me.grade : 3;
+    roster = clone(MM.ROSTER);
+    $('nav').hidden = true;
+    if (location.hash && location.hash !== '#battle') history.replaceState(null, '', '#battle');
+  }
+  route();
+};
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
 </script>

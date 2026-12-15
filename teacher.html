@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Math Monsters · Teacher</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f5ecd7,#0c2325);--ink:light-dark(#1d2a2b,#eef3ea);--soft:light-dark(#5d6b69,#a9bab5);
+--panel:light-dark(#fffaf0,#13332f);--line:light-dark(#e2d6bb,#24504a);
+--teal:#0e5a5c;--teal2:#117072;--sun:#ffc23d;--hit:#e4572e;--heal:#2fa866}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif}
+h1,h2,h3{font-family:Fredoka,Nunito,system-ui,sans-serif;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:1100px;margin:0 auto;padding-inline:max(16px,4vw)}
+header{background:var(--teal);color:#fff}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding-block:16px}
+header h1{font-size:clamp(26px,4vw,38px);flex:1 1 260px}
+header .me{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header a{color:#fff}
+main{padding-block:24px 64px}
+.panel{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:18px 20px;margin:0 0 18px}
+.btn{min-height:44px;padding:8px 18px;border-radius:12px;border:0;background:var(--teal);color:#fff;font:600 17px Fredoka,sans-serif}
+.btn.alt{background:var(--panel);color:var(--ink);border:2px solid var(--line)}
+.btn.sun{background:var(--sun);color:#3a2a00}
+.btn.small{min-height:36px;padding:4px 12px;font-size:15px}
+.btn.danger{background:transparent;color:var(--hit);border:2px solid currentColor}
+header .btn.alt{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+label{display:grid;gap:4px;font-weight:800}
+input,select,textarea{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);padding:6px 10px;font-weight:400}
+textarea{min-height:120px;resize:vertical}
+.auth{max-width:440px;margin:6vh auto 0}
+.auth form{display:grid;gap:14px}
+.tabs{display:flex;gap:6px;margin:0 0 16px}
+.tabs button{flex:1;min-height:44px;border-radius:12px;border:2px solid var(--line);background:transparent;font:600 16px Fredoka,sans-serif}
+.tabs button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.msg{min-height:1.5em;font-weight:800}
+.msg.bad{color:var(--hit)}.msg.good{color:var(--heal)}
+.link{background:none;border:0;padding:0;color:var(--soft);text-decoration:underline;min-height:32px;justify-self:start}
+.note{color:var(--soft);font-size:14px}
+.classes{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.classes .c{min-height:44px;padding:6px 16px;border-radius:12px;border:2px solid var(--line);background:var(--panel);font:600 17px Fredoka,sans-serif}
+.classes .c[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.inline{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.inline input{flex:1 1 200px}
+.code{font:700 clamp(34px,6vw,52px) Fredoka,sans-serif;letter-spacing:.18em;color:var(--teal2);line-height:1}
+@media(prefers-color-scheme:dark){.code{color:var(--sun)}}
+.head{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+.grid2{display:grid;grid-template-columns:2fr 1fr auto;gap:12px;align-items:end}
+@media(max-width:640px){.grid2{grid-template-columns:1fr}}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font:600 14px Fredoka,sans-serif;color:var(--soft)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.mon{display:flex;align-items:center;gap:6px}
+.mon img{width:40px;height:40px;object-fit:contain}
+.lock{color:var(--hit);font-weight:800}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+td select{min-height:36px;padding:2px 6px}
+@media(max-width:760px){
+  thead{display:none}
+  tr{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;padding:10px 0;border-bottom:2px solid var(--line)}
+  td{border:0;padding:2px 0}
+  td::before{content:attr(data-l) ": ";font-weight:800;color:var(--soft)}
+  td.num{text-align:left}
+  td.nm,td.acts-c{grid-column:1/-1}td.nm::before,td.acts-c::before{content:none}
+  td.nm{font:600 20px Fredoka,sans-serif}
+}
+/* printed sign-in cards */
+#cards{display:none}
+@media print{
+  body{background:#fff;color:#000}
+  header,main{display:none!important}
+  #cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .card{border:2px dashed #888;border-radius:12px;padding:14px;break-inside:avoid;display:grid;grid-template-columns:1fr 110px;gap:4px 10px;align-items:center;font-family:Nunito,sans-serif}
+  .card h3{font-size:26px;grid-column:1}
+  .card img{grid-row:1/4;grid-column:2;width:110px;height:110px;object-fit:contain}
+  .card .cc{font:700 22px Fredoka,sans-serif;letter-spacing:.12em}
+  .card small{color:#444}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Math Monsters · Teacher</h1>
+  <div class="me" id="me" hidden><span id="meEmail"></span><a href="./">Open the game</a><button class="btn alt small" id="signOut">Sign out</button></div>
+</div></header>
+
+<main class="wrap">
+  <div id="setupMsg" class="panel" hidden>
+    <h2>Almost ready</h2>
+    <p>The website doesn’t have its Supabase key yet, so teacher accounts are switched off.</p>
+  </div>
+
+  <!-- Sign in / create account -->
+  <section class="auth panel" id="auth" hidden>
+    <div class="tabs"><button id="tIn" aria-pressed="true">Sign in</button><button id="tUp" aria-pressed="false">New teacher account</button></div>
+    <form id="authF">
+      <label>Email<input type="email" id="email" autocomplete="email" required></label>
+      <label id="pwL">Password<input type="password" id="pw" autocomplete="current-password" minlength="8" required></label>
+      <div class="msg" id="authMsg" role="status"></div>
+      <button class="btn" id="authGo">Sign in</button>
+      <button type="button" class="link" id="forgot">Forgot your password?</button>
+    </form>
+    <p class="note">This account is for teachers only. Students sign in on the game page with a class code.</p>
+  </section>
+
+  <!-- Choose a new password (after the reset email) -->
+  <section class="auth panel" id="newPw" hidden>
+    <h2 style="margin-bottom:12px">Choose a new password</h2>
+    <form id="newPwF">
+      <label>New password<input type="password" id="pw2" autocomplete="new-password" minlength="8" required></label>
+      <div class="msg" id="newPwMsg" role="status"></div>
+      <button class="btn">Save password</button>
+    </form>
+  </section>
+
+  <!-- Classes -->
+  <section id="app" hidden>
+    <div class="panel">
+      <h2 style="margin-bottom:12px">Your classes</h2>
+      <div class="classes" id="classList"></div>
+      <form class="inline" id="newClassF" style="margin-top:14px">
+        <label style="flex:1 1 240px">New class name<input id="newClass" maxlength="60" placeholder="For example: Room 12" required></label>
+        <button class="btn">Make class</button>
+      </form>
+      <div class="msg" id="classMsg" role="status"></div>
+    </div>
+
+    <div id="cls" hidden>
+      <div class="panel">
+        <div class="head">
+          <div>
+            <h2 id="clsName"></h2>
+            <p class="note" style="margin:4px 0 6px">Class code. Students type this on the game page:</p>
+            <div class="code" id="clsCode"></div>
+          </div>
+          <div class="acts">
+            <button class="btn sun" id="print">Print sign-in cards</button>
+            <button class="btn alt" id="refresh">Refresh progress</button>
+            <button class="btn alt" id="rename">Rename</button>
+            <button class="btn danger" id="delClass">Delete class</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin-bottom:10px">Add students</h3>
+        <form class="grid2" id="addF">
+          <label>First names, one per line<textarea id="names" placeholder="Ava&#10;Ben&#10;Carlos"></textarea></label>
+          <label>Grade<select id="addGrade"><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+          <button class="btn">Add</button>
+        </form>
+        <p class="note">Use first names only. If two students share a name, add a letter, like “Sam B”. Each student gets a secret monster to tap when they sign in.</p>
+        <div class="msg" id="addMsg" role="status"></div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin-bottom:10px">Students</h3>
+        <p class="note" id="empty" hidden>No students yet. Add some above.</p>
+        <table id="tbl" hidden>
+          <thead><tr><th>Name</th><th>Grade</th><th>Secret monster</th><th class="num">Battles</th><th class="num">Wins</th><th class="num">Sums right</th><th>Last played</th><th></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="msg" id="rowMsg" role="status"></div>
+      </div>
+    </div>
+    <p class="note">Only you can see your classes. Students can only see their own progress. The game stores each student’s first name, grade, secret monster and game scores — nothing else.</p>
+  </section>
+</main>
+
+<div id="cards"></div>
+
+<script src="engine.js"></script>
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const C = window.MM_CONFIG || {};
+const MONS = MM.ROSTER;
+const pic = id => 'art3/img/' + id + '-idle.webp';
+const monName = id => (MONS.find(m => m.id === id) || {}).name || id;
+const show = (el, msg, kind) => { el.className = 'msg' + (kind ? ' ' + kind : ''); el.textContent = msg || ''; };
+const friendly = e => {
+  const m = (e && (e.message || e.error_description)) || String(e);
+  if (/Invalid login/i.test(m)) return 'That email and password don’t match.';
+  if (/Email not confirmed/i.test(m)) return 'Check your email and click the link we sent first.';
+  if (/already registered/i.test(m)) return 'There is already an account with that email. Sign in instead.';
+  if (/students_class_id_first_name_key|duplicate key/i.test(m)) return 'That name is already in this class. Add a letter, like “Sam B”.';
+  if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Can’t reach the server. Check the internet and try again.';
+  return m;
+};
+
+if (!C.url || !C.key || !window.supabase) { $('#setupMsg').hidden = false; throw new Error('Supabase not configured'); }
+const sb = supabase.createClient(C.url, C.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+const here = location.origin + location.pathname;
+
+// ---------- sign in ----------
+let mode = 'in';
+function setMode(m) {
+  mode = m;
+  $('#tIn').setAttribute('aria-pressed', m === 'in'); $('#tUp').setAttribute('aria-pressed', m === 'up');
+  $('#authGo').textContent = m === 'in' ? 'Sign in' : m === 'up' ? 'Make my account' : 'Send reset email';
+  $('#pwL').hidden = m === 'forgot'; $('#pw').required = m !== 'forgot';
+  $('#pw').autocomplete = m === 'up' ? 'new-password' : 'current-password';
+  $('#forgot').hidden = m !== 'in';
+  show($('#authMsg'));
+}
+$('#tIn').onclick = () => setMode('in');
+$('#tUp').onclick = () => setMode('up');
+$('#forgot').onclick = () => setMode('forgot');
+$('#authF').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('#email').value.trim(), password = $('#pw').value, msg = $('#authMsg');
+  $('#authGo').disabled = true; show(msg, 'Working…');
+  try {
+    if (mode === 'in') {
+      const { error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw error;
+    } else if (mode === 'up') {
+      const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: here } }); if (error) throw error;
+      if (!data.session) show(msg, 'Almost done: check your email and click the link to finish making your account.', 'good');
+    } else {
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: here }); if (error) throw error;
+      show(msg, 'If that email has an account, a reset link is on its way.', 'good');
+    }
+  } catch (x) { show(msg, friendly(x), 'bad'); }
+  $('#authGo').disabled = false;
+});
+$('#newPwF').addEventListener('submit', async e => {
+  e.preventDefault();
+  const { error } = await sb.auth.updateUser({ password: $('#pw2').value });
+  if (error) return show($('#newPwMsg'), friendly(error), 'bad');
+  $('#newPw').hidden = true; enter();
+});
+$('#signOut').onclick = async () => { await sb.auth.signOut(); location.replace(here); };
+
+let user = null, recovering = false;
+sb.auth.onAuthStateChange((ev, session) => {
+  if (ev === 'PASSWORD_RECOVERY') { recovering = true; $('#auth').hidden = true; $('#app').hidden = true; $('#newPw').hidden = false; return; }
+  const u = session && session.user;
+  if ((u && u.id) === (user && user.id)) return;
+  user = u || null;
+  setTimeout(() => recovering ? null : user ? enter() : leave(), 0);
+});
+function leave() { $('#me').hidden = true; $('#app').hidden = true; $('#auth').hidden = false; setMode('in'); }
+function enter() {
+  if (location.hash) history.replaceState(null, '', here);
+  $('#auth').hidden = true; $('#me').hidden = false; $('#app').hidden = false;
+  $('#meEmail').textContent = user.email;
+  loadClasses();
+}
+
+// ---------- classes ----------
+let classes = [], cur = null, students = [];
+async function loadClasses(pick) {
+  const { data, error } = await sb.from('classes').select('id,name,code').order('created_at');
+  if (error) return show($('#classMsg'), friendly(error), 'bad');
+  classes = data;
+  const keep = pick || (cur && cur.id) || localStorage.getItem('mm-teacher-class');
+  cur = classes.find(c => c.id === keep) || classes[0] || null;
+  renderClasses();
+  if (cur) loadStudents();
+}
+function renderClasses() {
+  $('#classList').innerHTML = classes.length
+    ? classes.map(c => `<button class="c" data-id="${esc(c.id)}" aria-pressed="${cur && c.id === cur.id}">${esc(c.name)}</button>`).join('')
+    : '<span class="note">No classes yet. Make your first one below.</span>';
+  $('#cls').hidden = !cur;
+  if (cur) { $('#clsName').textContent = cur.name; $('#clsCode').textContent = cur.code; try { localStorage.setItem('mm-teacher-class', cur.id); } catch (e) {} }
+}
+$('#classList').addEventListener('click', e => {
+  const b = e.target.closest('.c'); if (!b) return;
+  cur = classes.find(c => c.id === b.dataset.id); renderClasses(); loadStudents();
+});
+$('#newClassF').addEventListener('submit', async e => {
+  e.preventDefault();
+  const name = $('#newClass').value.trim(); if (!name) return;
+  const { data, error } = await sb.from('classes').insert({ name, code: 'X' }).select('id').single();
+  if (error) return show($('#classMsg'), friendly(error), 'bad');
+  $('#newClass').value = ''; show($('#classMsg'));
+  loadClasses(data.id);
+});
+$('#rename').onclick = async () => {
+  const name = prompt('New name for this class:', cur.name); if (!name || !name.trim()) return;
+  const { error } = await sb.from('classes').update({ name: name.trim() }).eq('id', cur.id);
+  if (error) return alert(friendly(error));
+  loadClasses(cur.id);
+};
+$('#delClass').onclick = async () => {
+  const t = prompt(`This deletes "${cur.name}", its students and all their progress. It can’t be undone.\n\nType DELETE to confirm.`);
+  if (t !== 'DELETE') return;
+  const { error } = await sb.from('classes').delete().eq('id', cur.id);
+  if (error) return alert(friendly(error));
+  cur = null; loadClasses();
+};
+
+// ---------- students ----------
+async function loadStudents() {
+  const id = cur.id;
+  const { data, error } = await sb.from('students').select('id,first_name,grade,picture,progress,locked_until,last_seen').eq('class_id', id);
+  if (!cur || cur.id !== id) return;
+  if (error) return show($('#rowMsg'), friendly(error), 'bad');
+  students = data.sort((a, b) => a.first_name.localeCompare(b.first_name, undefined, { sensitivity: 'base' }));
+  renderStudents();
+}
+const ago = iso => {
+  if (!iso) return 'Not yet';
+  const d = new Date(iso), days = Math.floor((Date.now() - d) / 864e5);
+  return days <= 0 ? 'Today' : days === 1 ? 'Yesterday' : days < 7 ? `${days} days ago` : d.toLocaleDateString();
+};
+function renderStudents() {
+  $('#empty').hidden = students.length > 0; $('#tbl').hidden = !students.length;
+  $('#rows').innerHTML = students.map(s => {
+    const p = s.progress || {}, locked = s.locked_until && new Date(s.locked_until) > new Date();
+    const pct = p.asked ? Math.round(100 * (p.right || 0) / p.asked) + '%' : '–';
+    return `<tr data-id="${esc(s.id)}">
+      <td class="nm" data-l="Name">${esc(s.first_name)}${locked ? ' <span class="lock">Locked</span>' : ''}</td>
+      <td data-l="Grade"><select class="g" aria-label="Grade for ${esc(s.first_name)}">${[3, 4, 5, 6].map(g => `<option${g === s.grade ? ' selected' : ''}>${g}</option>`).join('')}</select></td>
+      <td data-l="Secret monster"><span class="mon"><img src="${pic(s.picture)}" alt="">${esc(monName(s.picture))}</span></td>
+      <td class="num" data-l="Battles">${p.battles || 0}</td>
+      <td class="num" data-l="Wins">${p.wins || 0}</td>
+      <td class="num" data-l="Sums right">${pct}${p.asked ? ` <span class="note">(${p.right || 0}/${p.asked})</span>` : ''}</td>
+      <td data-l="Last played">${esc(ago(p.last || s.last_seen))}</td>
+      <td class="acts-c"><div class="acts">${locked ? '<button class="btn sun small" data-a="unlock">Unlock</button>' : ''}<button class="btn alt small" data-a="pic">New monster</button><button class="btn danger small" data-a="del">Remove</button></div></td>
+    </tr>`;
+  }).join('');
+}
+$('#refresh').onclick = loadStudents;
+$('#addF').addEventListener('submit', async e => {
+  e.preventDefault();
+  const grade = +$('#addGrade').value;
+  const seen = new Set(students.map(s => s.first_name.toLowerCase()));
+  const names = [], skipped = [];
+  for (const raw of $('#names').value.split(/[\n,]+/)) {
+    const n = raw.trim().replace(/\s+/g, ' ').slice(0, 30); if (!n) continue;
+    if (seen.has(n.toLowerCase())) { skipped.push(n); continue; }
+    seen.add(n.toLowerCase()); names.push(n);
+  }
+  if (!names.length) return show($('#addMsg'), skipped.length ? `Already in the class: ${skipped.join(', ')}.` : 'Type at least one first name.', 'bad');
+  const { error } = await sb.from('students').insert(names.map(first_name => ({ class_id: cur.id, first_name, grade, picture: '' })));
+  if (error) return show($('#addMsg'), friendly(error), 'bad');
+  $('#names').value = '';
+  show($('#addMsg'), `Added ${names.length} student${names.length === 1 ? '' : 's'}.${skipped.length ? ` Already in the class: ${skipped.join(', ')}.` : ''}`, 'good');
+  loadStudents();
+});
+$('#rows').addEventListener('change', async e => {
+  if (!e.target.matches('select.g')) return;
+  const id = e.target.closest('tr').dataset.id;
+  const { error } = await sb.from('students').update({ grade: +e.target.value }).eq('id', id);
+  show($('#rowMsg'), error ? friendly(error) : 'Grade saved. It applies next time they sign in.', error ? 'bad' : 'good');
+  if (!error) students.find(s => s.id === id).grade = +e.target.value;
+});
+$('#rows').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const s = students.find(x => x.id === b.closest('tr').dataset.id); let error;
+  if (b.dataset.a === 'unlock') ({ error } = await sb.from('students').update({ failed_tries: 0, locked_until: null }).eq('id', s.id));
+  if (b.dataset.a === 'pic') {
+    if (!confirm(`Give ${s.first_name} a new secret monster? Their old one will stop working.`)) return;
+    const others = MONS.map(m => m.id).filter(id => id !== s.picture);
+    ({ error } = await sb.from('students').update({ picture: others[Math.floor(Math.random() * others.length)] }).eq('id', s.id));
+  }
+  if (b.dataset.a === 'del') {
+    if (!confirm(`Remove ${s.first_name} and all their progress? This can’t be undone.`)) return;
+    ({ error } = await sb.from('students').delete().eq('id', s.id));
+  }
+  if (error) return show($('#rowMsg'), friendly(error), 'bad');
+  show($('#rowMsg'));
+  loadStudents();
+});
+
+// ---------- printed cards ----------
+$('#print').onclick = () => {
+  if (!students.length) return alert('Add some students first.');
+  const site = location.origin + location.pathname.replace(/teacher\.html$/, '');
+  $('#cards').innerHTML = students.map(s => `<div class="card">
+    <h3>${esc(s.first_name)}</h3>
+    <div>Class code: <span class="cc">${esc(cur.code)}</span></div>
+    <div>Secret monster: <b>${esc(monName(s.picture))}</b><br><small>${esc(site)}</small></div>
+    <img src="${pic(s.picture)}" alt="">
+  </div>`).join('');
+  const imgs = [...document.querySelectorAll('#cards img')];
+  Promise.all(imgs.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))).then(() => print());
+};
+}
+</script>
+</body>
+</html>
