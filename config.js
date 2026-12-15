@@ -4,5 +4,5 @@
 // With no key, the game runs without sign-in.
 window.MM_CONFIG = {
   url: 'https://jhtubgcpnzclonpnfdqh.supabase.co',
-  key: '',
+  key: 'sb_publishable_7HWjiVfHbwK0i4opVNSQvg_W_6STtYV',
 };
