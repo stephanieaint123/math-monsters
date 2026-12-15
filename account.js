@@ -13,7 +13,7 @@
   };
   const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const MONS = (window.MM && MM.ROSTER) || [];
-  const pic = id => 'art3/img/' + id + '-idle.webp';
+  const pic = id => (window.MM_ART3 && window.MM_ART3[id]) || 'art3/img/' + id + '-idle.webp';
   const monName = id => (MONS.find(m => m.id === id) || {}).name || id;
 
   class NetError extends Error {}

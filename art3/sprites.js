@@ -1,17 +1,21 @@
 /* Realistic image sprites. Loads after art2/base.js and replaces the drawn art for every monster listed in
    window.MM_ART3_READY (art3/manifest.js), and the arenas listed in window.MM_ART3_ARENAS. */
 (function () {
-  var W = window, ready = W.MM_ART3_READY || [], arenas = W.MM_ART3_ARENAS || [];
+  var W = window, arenas = W.MM_ART3_ARENAS || [];
+  // Painted art (art4) wins over realistic (art3) for every monster that has all three poses in art4.
+  var a4 = W.MM_ART4_READY || [];
+  var ready = (W.MM_ART3_READY || []).concat(a4.filter(function (id) { return (W.MM_ART3_READY || []).indexOf(id) < 0; }));
+  var dir = function (id) { return a4.indexOf(id) >= 0 ? 'art4/img/' : 'art3/img/'; };
   var HOVER = { wisp: 1, sheetling: 1, hushmoth: 1, glimmer: 1, grimsy: 1, mendbot: 1 };
   W.MM_ART2 = W.MM_ART2 || {};
   W.MM_ART3 = {};
   ready.forEach(function (id) {
     var o = {};
     ['idle', 'attack', 'hurt'].forEach(function (p) {
-      o[p] = '<img class="mm-img' + (p === 'idle' ? (HOVER[id] ? ' mm-hover' : ' mm-breathe') : '') + '" src="art3/img/' + id + '-' + p + '.webp" width="512" height="512" alt="" draggable="false">';
+      o[p] = '<img class="mm-img' + (p === 'idle' ? (HOVER[id] ? ' mm-hover' : ' mm-breathe') : '') + '" src="' + dir(id) + id + '-' + p + '.webp" width="512" height="512" alt="" draggable="false">';
     });
     W.MM_ART2[id] = o;
-    W.MM_ART3[id] = 'art3/img/' + id + '-idle.webp';
+    W.MM_ART3[id] = dir(id) + id + '-idle.webp';
   });
   W.MM_ARENA = W.MM_ARENA || {};
   arenas.forEach(function (n) {
@@ -29,5 +33,5 @@
     '@media (prefers-reduced-motion:reduce){.mm-img{animation:none!important}}';
   document.head.appendChild(st);
   // warm the cache so pose switches don't flash
-  ready.forEach(function (id) { ['attack', 'hurt'].forEach(function (p) { var i = new Image(); i.src = 'art3/img/' + id + '-' + p + '.webp'; }); });
+  ready.forEach(function (id) { ['attack', 'hurt'].forEach(function (p) { var i = new Image(); i.src = dir(id) + id + '-' + p + '.webp'; }); });
 })();

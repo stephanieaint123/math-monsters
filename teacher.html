@@ -189,7 +189,7 @@ const $ = s => document.querySelector(s);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const C = window.MM_CONFIG || {};
 const MONS = MM.ROSTER;
-const pic = id => 'art3/img/' + id + '-idle.webp';
+const pic = id => 'art4/img/' + id + '-idle.webp';
 const monName = id => (MONS.find(m => m.id === id) || {}).name || id;
 const show = (el, msg, kind) => { el.className = 'msg' + (kind ? ' ' + kind : ''); el.textContent = msg || ''; };
 const friendly = e => {
