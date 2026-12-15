@@ -245,11 +245,11 @@ $('#newPwF').addEventListener('submit', async e => {
 });
 $('#signOut').onclick = async () => { await sb.auth.signOut(); location.replace(here); };
 
-let user = null, recovering = false;
+let user, recovering = false; // user is undefined until Supabase reports in
 sb.auth.onAuthStateChange((ev, session) => {
   if (ev === 'PASSWORD_RECOVERY') { recovering = true; $('#auth').hidden = true; $('#app').hidden = true; $('#newPw').hidden = false; return; }
   const u = session && session.user;
-  if ((u && u.id) === (user && user.id)) return;
+  if (user !== undefined && (u ? u.id : null) === (user ? user.id : null)) return;
   user = u || null;
   setTimeout(() => recovering ? null : user ? enter() : leave(), 0);
 });
