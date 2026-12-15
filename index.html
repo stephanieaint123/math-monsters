@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monster maths battle test</title>
+<meta name="claude:search" content="A prototype battle screen for a maths monster-collecting game for grades 3 to 6. Pick one of 20 starter monsters (Beasts, Robots and Ghosts), roll dice and solve the addition and subtraction to hit or heal; a wrong answer makes a half-power Graze or Patch-up. A balance lab runs thousands of computer battles and shows each monster's win rate and every matchup as a heat map, and a roster table lets you edit health, speed and dice.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f5ecd7,#0c2325);--ink:light-dark(#1d2a2b,#eef3ea);--soft:light-dark(#5d6b69,#a9bab5);
+--panel:light-dark(#fffaf0,#13332f);--line:light-dark(#e2d6bb,#24504a);
+--teal:#0e5a5c;--teal2:#117072;--sun:#ffc23d;--hit:#e4572e;--heal:#2fa866;
+--beast:#c96a1f;--robot:#2a73d6;--ghost:#7d59d8;
+--neg:#2f6fde;--pos:#e4572e;--mid:light-dark(#ece5d6,#2a3b3a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,system-ui,sans-serif;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
+header{background:var(--teal);color:#fff}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding-block:18px 0}
+header h1{font-size:clamp(28px,4.5vw,44px);font-weight:700;flex:1 1 300px;padding-bottom:12px}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{color:#fff;text-decoration:none;font:600 17px Fredoka,sans-serif;padding:12px 18px;border-radius:14px 14px 0 0;background:var(--teal2);min-height:44px}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+main{padding-block:24px 48px}
+.view[hidden]{display:none}
+.note{color:var(--soft);font-size:14px;margin:6px 0 0}
+.btn{min-height:44px;padding:8px 18px;border-radius:12px;border:0;background:var(--teal);color:#fff;font:600 17px Fredoka,sans-serif}
+.btn.alt{background:var(--panel);color:var(--ink);border:2px solid var(--line)}
+.btn.sun{background:var(--sun);color:#3a2a00}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.chip{display:inline-block;padding:1px 10px;border-radius:99px;font:600 13px Fredoka,sans-serif;color:#fff}
+.chip.Heal{background:var(--heal)}.chip.Beast{background:var(--beast)}.chip.Robot{background:var(--robot)}.chip.Ghost{background:var(--ghost)}
+.dice{display:inline-flex;gap:3px;vertical-align:middle;flex-wrap:wrap}
+.dice span{width:22px;height:22px;display:inline-block}
+.dice svg{width:100%;height:100%;display:block}
+.dtxt{display:inline-grid;place-items:center;width:100%;height:100%;border-radius:5px;background:#fff;color:#222;border:1px solid #999;font:700 11px system-ui}
+
+/* pick */
+.pickhead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.gtitle{font-size:clamp(28px,4vw,40px)}
+.grades{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.grade{display:grid;place-items:center;gap:6px;text-align:center;padding:28px 18px;border-radius:18px;border:2px solid var(--line);background:var(--panel);min-height:44px}
+.grade:hover,.grade.sel{border-color:var(--teal2)}.grade.sel{box-shadow:0 0 0 3px var(--sun)}
+.grade b{font:700 34px Fredoka,sans-serif}.grade .ex{font:600 24px Fredoka,sans-serif;color:var(--teal2);font-variant-numeric:tabular-nums}
+.grade span{color:var(--soft);font-size:15px}
+.pickhead h2{font-size:clamp(26px,3.5vw,36px)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.card{display:grid;grid-template-columns:76px minmax(0,1fr);gap:4px 12px;text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:12px}
+.card:hover{border-color:var(--teal2)}
+.card.sel{border-color:var(--sun);box-shadow:0 0 0 3px var(--sun)}
+.card .spr{grid-row:span 3;width:76px;height:76px}
+.card h3{font-size:20px;font-weight:600;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.card .st{font-size:14px;color:var(--soft)}
+.card .mv{grid-column:1/-1;font-size:14px;display:grid;gap:3px;border-top:1px dashed var(--line);padding-top:6px;margin-top:4px}
+.card .mv div{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.spr svg,.spr img.ic,.spr .ic{width:100%;height:100%;display:block}.spr .ic svg{width:100%;height:100%}
+.flip{transform:scaleX(-1);width:100%;height:100%}
+
+/* fight */
+.arena{position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(#1d7f7c,#0e5a5c 62%,#0a4446 62%);border-radius:24px;padding:14px clamp(10px,3vw,28px) 10px;color:#fff;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px clamp(12px,4vw,48px);min-height:clamp(300px,46vw,540px)}
+.arena.art{background:#0e3b3c}
+.bg{position:absolute;inset:0;z-index:-1}.bg svg{width:100%;height:100%;display:block}.spr img.ic{object-fit:contain}
+.side{grid-template-rows:auto minmax(0,1fr)}
+.stage{align-self:end}
+.side{display:grid;gap:8px}
+.hud{background:rgba(10,30,30,.72);border-radius:14px;padding:8px 12px;max-width:340px;width:100%}
+.side:last-child .hud{justify-self:end}
+@media(max-width:600px){.hud{padding:6px 9px}.hud h3{font-size:16px}.hud .chip{display:none}.bar{height:10px;margin:5px 0 2px}.hp{font-size:18px}}
+.hud h3{font-size:clamp(18px,2.5vw,24px);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bar{height:14px;border-radius:99px;background:rgba(255,255,255,.18);margin:8px 0 4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--heal);border-radius:99px}
+.bar i.mid{background:var(--sun)}.bar i.low{background:var(--hit)}
+.hp{font:600 clamp(20px,3vw,28px) Fredoka,sans-serif;font-variant-numeric:tabular-nums}
+.hp small{font-size:.6em;opacity:.8}
+.stage{height:clamp(150px,33vw,350px);display:flex;justify-content:center;position:relative}
+.stage .spr{height:100%;aspect-ratio:1}
+.panel{background:var(--panel);border:2px solid var(--line);border-radius:20px;margin-top:16px;padding:16px clamp(14px,3vw,28px);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px 28px}
+@media(max-width:760px){.panel{grid-template-columns:minmax(0,1fr)}}
+.tray{display:flex;flex-wrap:wrap;gap:8px;min-height:56px;align-items:center}
+.tray .mm-die,.tray>span{width:52px;height:52px}
+.tray svg{width:100%;height:100%}
+.say{font:600 clamp(18px,2.4vw,22px)/1.3 Fredoka,sans-serif;margin:10px 0 0}
+.say.good{color:var(--heal)}.say.bad{color:var(--hit)}
+.say small{display:block;font:400 16px Nunito,sans-serif;color:var(--soft);margin-top:4px}
+.act{display:grid;gap:10px;align-content:start}
+.moves{display:grid;gap:10px}
+.move{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;text-align:left;padding:10px 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);min-height:56px}
+.move b{font:600 19px Fredoka,sans-serif}
+.move em{font-style:normal;font-size:14px;color:var(--soft);grid-column:1/-1}
+.move.heal b{color:var(--heal)}
+.move:not(:disabled):hover{border-color:var(--teal2)}
+.move:disabled{opacity:.45}
+.q{display:grid;gap:10px;justify-items:start}
+.q p{margin:0;font-weight:600}
+.col{display:grid;justify-items:end;font:600 clamp(34px,5vw,46px)/1.1 Fredoka,sans-serif;font-variant-numeric:tabular-nums;padding:6px 14px;background:var(--bg);border-radius:14px}
+.col .op{display:flex;gap:16px}
+.col hr{width:100%;border:0;border-top:4px solid currentColor;margin:4px 0 8px}
+.row{font:600 clamp(28px,4vw,38px) Fredoka,sans-serif;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-variant-numeric:tabular-nums;background:var(--bg);border-radius:14px;padding:6px 14px}
+.ans{width:4.4em;font:600 clamp(30px,4.5vw,40px) Fredoka,sans-serif;text-align:right;padding:2px 10px;border-radius:10px;border:3px solid var(--teal2);background:var(--panel)}
+.qbtns{display:flex;gap:8px;flex-wrap:wrap}
+.log{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:4px;font-size:15px;color:var(--soft);max-height:220px;overflow:auto}
+.log li b{color:var(--ink)}
+.opts{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:14px;font-size:15px;align-items:center}
+.opts label{display:flex;gap:8px;align-items:center;min-height:44px}
+.opts select,.opts input[type=checkbox]{font-size:16px}
+.opts input[type=checkbox]{width:22px;height:22px;accent-color:var(--teal2)}
+select{min-height:40px;border-radius:10px;border:2px solid var(--line);background:var(--panel);padding:0 8px}
+
+/* lab */
+.ctl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:14px 18px}
+.ctl label{display:grid;gap:2px;font-size:14px;font-weight:600}
+.ctl input[type=range]{width:200px;accent-color:var(--teal2);min-height:32px}
+#prog{font-size:15px;color:var(--soft);min-width:120px}
+.finding{font-size:clamp(26px,3.6vw,40px);margin:28px 0 8px;max-width:30ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:18px 0 26px}
+.fig{border-top:4px solid var(--teal2);padding-top:8px}
+.fig b{display:block;font:600 clamp(30px,4vw,42px)/1 Fredoka,sans-serif;font-variant-numeric:tabular-nums}
+.fig span{font-size:14px;color:var(--soft)}
+.fig.warn{border-color:var(--hit)}
+.bars{display:grid;gap:4px}
+.br{display:grid;grid-template-columns:30px 9.5em minmax(0,1fr) 3.6em;gap:8px;align-items:center;font-size:15px;padding:2px 4px;border-radius:8px}
+.br:hover{background:var(--panel)}
+.br .spr{width:30px;height:30px}
+.trk{position:relative;height:18px;background:var(--mid);border-radius:4px}
+.trk .band{position:absolute;inset:0 auto 0 40%;width:20%;background:light-dark(rgba(14,90,92,.14),rgba(120,220,210,.14))}
+.trk .mid50{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.5}
+.trk i{position:absolute;left:0;top:3px;bottom:3px;border-radius:0 4px 4px 0;background:var(--teal2)}
+.trk i.hi{background:var(--pos)}.trk i.lo{background:var(--neg)}
+.br .pct{text-align:right;font-variant-numeric:tabular-nums;font-weight:800}
+.axis{display:grid;grid-template-columns:30px 9.5em minmax(0,1fr) 3.6em;gap:8px;font-size:13px;color:var(--soft);padding-inline:4px}
+.axis div{position:relative;height:18px}
+.axis div span{position:absolute;transform:translateX(-50%)}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--soft);margin:10px 0 0}
+.key i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+h3.sec{font-size:clamp(22px,3vw,28px);margin:36px 0 6px}
+.scroll{overflow-x:auto}
+.mx{display:grid;gap:2px;font-size:12px;width:max-content}
+.mx .c{width:30px;height:30px;border-radius:4px;display:grid;place-items:center;font-variant-numeric:tabular-nums;font-size:11px;font-weight:800}
+.mx .h{width:30px;height:30px}
+.mx .rh{display:flex;gap:6px;align-items:center;white-space:nowrap;padding-right:6px;font-size:13px}
+.mx .rh .spr{width:24px;height:24px}
+.grad{display:inline-block;width:160px;height:12px;border-radius:3px;background:linear-gradient(90deg,var(--neg),var(--mid),var(--pos));vertical-align:middle;margin:0 8px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 10px;border-radius:8px;font-size:14px;z-index:9;display:none;max-width:260px}
+
+/* roster */
+table{border-collapse:collapse;width:100%;background:var(--panel);border-radius:16px;overflow:hidden}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font:600 15px Fredoka,sans-serif;background:light-dark(#efe3c6,#173c38)}
+td input,td select{font-size:16px;min-height:40px;border-radius:8px;border:2px solid var(--line);background:var(--bg);padding:0 8px}
+td input.n{width:4.2em}
+td input.d{width:8em}
+td input.mn{width:9em}
+.mvc{display:grid;gap:4px}
+.mvc div{display:flex;gap:4px;flex-wrap:wrap}
+.who{display:flex;gap:8px;align-items:center;font-weight:800}
+.who .spr{width:40px;height:40px}
+.err{outline:3px solid var(--hit)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px;align-items:center}
+.help{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:12px 16px;margin:0 0 16px;font-size:15px}
+.help code{font-weight:800}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:2px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;white-space:normal;font-weight:800}.stack td:empty{display:none}
+.br,.axis{grid-template-columns:26px 7em minmax(0,1fr) 3.2em}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Monster maths battle test</h1>
+  <nav aria-label="Sections"><a href="#battle" id="nav-battle">Battle</a><a href="#lab" id="nav-lab">Balance lab</a><a href="#roster" id="nav-roster">Roster</a></nav>
+</div></header>
+<main class="wrap">
+
+<section class="view" id="v-battle">
+  <div id="gradePick" hidden>
+    <h2 class="gtitle">What grade are you in?</h2>
+    <div style="height:18px"></div>
+    <div class="grades" id="grades"></div>
+  </div>
+  <div id="pick">
+    <div class="pickhead">
+      <h2 id="pickTitle">Pick your monster</h2>
+      <div class="qbtns"><button class="btn alt" id="gradeBtn"></button><button class="btn alt" id="back" hidden>Change my monster</button><button class="btn sun" id="surprise" hidden>Surprise opponent</button></div>
+    </div>
+    <p class="note" style="margin:-8px 0 14px">Every monster can heal. Healers have one attack and a strong heal they can use again and again. The others have two attacks and a Rest they can use once per battle.</p>
+    <div class="grid" id="grid"></div>
+  </div>
+  <div id="fight" hidden>
+    <div class="arena"><div class="bg" id="bg" aria-hidden="true"></div>
+      <div class="side"><div class="hud" id="hudYou"></div><div class="stage"><div class="spr" id="sprYou"></div></div></div>
+      <div class="side"><div class="hud" id="hudFoe"></div><div class="stage"><div class="spr" id="sprFoe"></div></div></div>
+    </div>
+    <div class="panel">
+      <div><div class="tray" id="tray" aria-label="Dice"></div><p class="say" id="say" aria-live="polite"></p></div>
+      <div class="act" id="act"></div>
+    </div>
+    <ol class="log" id="log"></ol>
+  </div>
+  <div class="opts">
+    <label><input type="checkbox" id="optAdd" checked> Grade 3 adds up the dice (plain white, 2 to 4 dice)</label>
+    <label>Opponent mistakes <select id="optFoe"><option value="0">Never</option><option value="15" selected>15% of turns</option><option value="30">30% of turns</option></select></label>
+  </div>
+</section>
+
+<section class="view" id="v-lab" hidden>
+  <div class="ctl">
+    <label for="acc">Kid gets each sum right: <span id="accV">85%</span><input type="range" id="acc" min="50" max="100" step="5" value="85"></label>
+    <label for="nGames">Battles per matchup<select id="nGames"><option>100</option><option selected>300</option><option>1000</option></select></label>
+    <button class="btn" id="run">Run test</button>
+    <button class="btn alt" id="tune">Auto-balance health</button>
+    <span id="prog"></span>
+  </div>
+  <h2 class="finding" id="finding">Running the first test…</h2>
+  <p class="note" id="method">Every monster fights every other monster. Both sides use the same accuracy and follow the computer's move rules: heal at half health or below if a heal is available, otherwise use the attack with the best average against that type.</p>
+  <div class="figs" id="figs"></div>
+  <h3 class="sec">Win rate against the whole roster</h3>
+  <p class="note">Shaded band: 40–60%, which we're treating as fair.</p>
+  <div class="bars" id="bars"></div>
+  <div class="axis"><span></span><span></span><div><span style="left:0">0%</span><span style="left:25%">25%</span><span style="left:50%">50%</span><span style="left:75%">75%</span><span style="left:100%">100%</span></div><span></span></div>
+  <div class="key"><span><i style="background:var(--teal2)"></i>Fair (40–60%)</span><span><i style="background:var(--pos)"></i>Too strong</span><span><i style="background:var(--neg)"></i>Too weak</span></div>
+  <h3 class="sec">Every matchup</h3>
+  <p class="note">Each square is the row monster's chance to beat the column monster.<span class="grad"></span>Blue: row usually loses · coral: row usually wins</p>
+  <div class="scroll" style="margin-top:12px"><div class="mx" id="mx"></div></div>
+</section>
+
+<section class="view" id="v-roster" hidden>
+  <div class="help">Dice: <code>W</code> white die, <code>x2</code> green ×2, <code>x3</code> blue ×3, <code>+5</code> <code>+10</code> <code>+20</code> gold bonus, <code>claw</code> <code>zap</code> <code>glow</code> type dice (double against Beasts, Robots, Ghosts). Separate dice with spaces, like <code>W W x2</code>. Changes apply to battles and the balance lab straight away.</div>
+  <div class="tools"><button class="btn alt" id="reset">Reset to tuned starters</button><button class="btn alt" id="copy">Copy roster as JSON</button><span class="note" id="copied"></span></div>
+  <div class="scroll"><table class="stack" id="tbl"><thead><tr><th>Monster</th><th>Type</th><th>Health</th><th>Speed</th><th>Move 1</th><th>Move 2</th><th>Move 3</th><th>Avg hit</th></tr></thead><tbody></tbody></table></div>
+</section>
+</main>
+<div id="tip" role="tooltip"></div>
+
+<script src="engine.js"></script>
+<script src="art.js"></script>
+<script src="art2/base.js"></script>
+<script src="art3/manifest.js"></script>
+<script src="art3/sprites.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const clone = o => JSON.parse(JSON.stringify(o));
+const KEY = 'mm-roster-v3';
+
+// ---------- art helpers (art.js is optional: fall back to plain shapes) ----------
+const TYPE_COL = { Beast: '#c96a1f', Robot: '#2a73d6', Ghost: '#7d59d8' };
+function sprite(m) {
+  const a = window.MONSTER_ART && window.MONSTER_ART[m.id];
+  if (a) return a;
+  return `<svg viewBox="0 0 160 160"><circle cx="80" cy="86" r="56" fill="${TYPE_COL[m.type]}"/><text x="80" y="104" text-anchor="middle" font-size="56" font-family="Fredoka,sans-serif" fill="#fff">${esc(m.name[0])}</text></svg>`;
+}
+const iconCache = {};
+// Small, still pictures (cards, charts, table): the idle pose as an <img>, so dozens of copies stay light.
+function icon(m) {
+  if (iconCache[m.id]) return iconCache[m.id];
+  const a3 = window.MM_ART3 && window.MM_ART3[m.id];
+  if (a3) return iconCache[m.id] = `<img class="ic" src="${a3}" alt="" loading="lazy">`;
+  const a2 = window.MM_ART2 && window.MM_ART2[m.id];
+  if (!a2 || !a2.idle) return `<span class="ic">${sprite(m)}</span>`;
+  let svg = a2.idle;
+  if (!/^<svg[^>]*xmlns=/.test(svg)) svg = svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+  svg = svg.replace(/(<svg[^>]*>)/, '$1<style>.blink{opacity:0}</style>');
+  if (svg.includes('xlink:') && !svg.includes('xmlns:xlink')) svg = svg.replace('<svg', '<svg xmlns:xlink="http://www.w3.org/1999/xlink"');
+  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  return iconCache[m.id] = `<img class="ic" src="${url}" alt="">`;
+}
+// Battle sprite: all poses, animated by Anim.
+const big = m => window.MM_SPRITE ? window.MM_SPRITE(m.id) : sprite(m);
+const HOME = { Beast: 'forest', Robot: 'scrapyard', Ghost: 'manor' };
+const artDie = d => ({ face: d.face || 0, kind: d.k, m: d.m, n: d.n, vs: d.vs });
+function dieSvg(d) {
+  if (window.DIE_SVG) { try { return window.DIE_SVG(artDie(d)); } catch (e) {} }
+  return `<b class="dtxt">${esc(d.tok)}</b>`;
+}
+const diceIcons = s => `<span class="dice">${MM.parseDice(s).map(d => `<span title="${esc(MM.DIE_NAME[d.tok.toLowerCase()] || d.tok)}">${dieSvg(d)}</span>`).join('')}</span>`;
+function anim(name, ...args) {
+  const f = window.Anim && window.Anim[name];
+  if (!f) return Promise.resolve();
+  try { return Promise.race([Promise.resolve(f(...args)).catch(() => {}), wait(3000)]); } catch (e) { return Promise.resolve(); }
+}
+async function rollInto(tray, rolled) {
+  if (window.Anim && window.Anim.roll) await anim('roll', tray, rolled.map(artDie));
+  else tray.innerHTML = rolled.map(d => `<span>${dieSvg(d)}</span>`).join('');
+}
+
+// ---------- roster state ----------
+function validRoster(r) {
+  return Array.isArray(r) && r.length && r.every(m => m && m.id && Array.isArray(m.moves) && m.moves.length >= 1 && m.moves.every(v => { try { MM.parseDice(v.dice); return v.dice.trim() !== ''; } catch (e) { return false; } }));
+}
+let roster = (() => { try { const r = JSON.parse(localStorage.getItem(KEY)); if (validRoster(r)) return r; } catch (e) {} return clone(MM.ROSTER); })();
+const saveRoster = () => { try { localStorage.setItem(KEY, JSON.stringify(roster)); } catch (e) {} };
+const byId = id => roster.find(m => m.id === id);
+const avgMove = (mv, t) => MM.avgDice(MM.parseDice(mv.dice), t);
+
+// ---------- views ----------
+const VIEWS = ['battle', 'lab', 'roster'];
+function route() {
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'battle';
+  VIEWS.forEach(n => { $('#v-' + n).hidden = n !== v; $('#nav-' + n).toggleAttribute('aria-current', n === v); if (n === v) $('#nav-' + n).setAttribute('aria-current', 'page'); });
+  if (v === 'lab' && !lab.ran) runLab();
+  if (v === 'roster') renderTable();
+  if (v === 'battle' && !B) renderGrid();
+}
+addEventListener('hashchange', route);
+
+// ---------- battle: picking ----------
+const healer = m => m.moves.some(v => v.heal && !v.max) ? ' <span class="chip Heal">Healer</span>' : '';
+let pickMe = null, B = null;
+const settings = { add: true, foe: 15 };
+// Grade sets how big the numbers are. Health and damage scale together, so balance is the same at every grade.
+const GRADES = {
+  3: { k: 1, add: true, ex: '23 − 7', note: 'Add up the dice, then take away small numbers' },
+  4: { k: 2.5, add: false, ex: '63 − 28', note: '2-digit take-aways with borrowing' },
+  5: { k: 10, add: false, ex: '362 − 47', note: '3-digit numbers' },
+  6: { k: 100, add: false, ex: '2,415 − 386', note: '4-digit numbers' },
+};
+let grade = (() => { try { const g = +localStorage.getItem('mm-grade'); return GRADES[g] ? g : 0; } catch (e) { return 0; } })();
+const G = () => GRADES[grade] || GRADES[3];
+const fmt = n => Number(n).toLocaleString('en-US');
+const jit = k => k === 1 ? 0 : (Math.random() - 0.5) * k;
+const scale = n => G().k === 1 ? n : Math.max(1, Math.round(n * G().k + jit(G().k)));
+const maxHp = m => G().k === 1 ? m.hp : Math.round(m.hp * G().k + jit(G().k));
+function card(m) {
+  return `<button class="card${pickMe === m.id ? ' sel' : ''}" data-id="${esc(m.id)}">
+    <span class="spr">${icon(m)}</span>
+    <h3>${esc(m.name)} <span class="chip ${esc(m.type)}">${esc(m.type)}</span>${healer(m)}</h3>
+    <span class="st">Health ${G().k === 1 ? m.hp : 'about ' + fmt(Math.round(m.hp * G().k))} · Speed ${m.spd}</span>
+    <span class="st">${esc(m.blurb || '')}</span>
+    <span class="mv">${m.moves.map(v => `<div><span>${v.heal ? '<b style="color:var(--heal)">Heal:</b> ' : ''}${esc(v.name)}</span>${diceIcons(v.dice)}</div>`).join('')}</span>
+  </button>`;
+}
+function renderGrades() {
+  $('#grades').innerHTML = Object.entries(GRADES).map(([g, d]) => `<button class="grade${+g === grade ? ' sel' : ''}" data-g="${g}"><b>Grade ${g}</b></button>`).join('');
+}
+$('#grades').addEventListener('click', e => {
+  const b = e.target.closest('.grade'); if (!b) return;
+  grade = +b.dataset.g; try { localStorage.setItem('mm-grade', grade); } catch (x) {}
+  pickMe = null; renderGrid();
+});
+$('#gradeBtn').addEventListener('click', () => { $('#gradePick').hidden = false; $('#pick').hidden = true; $('#fight').hidden = true; B = null; renderGrades(); });
+function renderGrid() {
+  if (!grade) { $('#gradePick').hidden = false; $('#pick').hidden = true; $('#fight').hidden = true; renderGrades(); return; }
+  $('#gradePick').hidden = true;
+  $('#gradeBtn').textContent = `Grade ${grade} · change`;
+  $('#pick').hidden = false; $('#fight').hidden = true;
+  const me = pickMe && byId(pickMe);
+  $('#pickTitle').textContent = me ? `Pick an opponent for ${me.name}` : 'Pick your monster';
+  $('#back').hidden = $('#surprise').hidden = !me;
+  $('#grid').innerHTML = roster.map(card).join('');
+}
+$('#grid').addEventListener('click', e => {
+  const c = e.target.closest('.card'); if (!c) return;
+  if (!pickMe) { pickMe = c.dataset.id; renderGrid(); scrollTo({ top: 0 }); }
+  else startBattle(pickMe, c.dataset.id);
+});
+$('#back').addEventListener('click', () => { pickMe = null; renderGrid(); });
+$('#surprise').addEventListener('click', () => {
+  const others = roster.filter(m => m.id !== pickMe);
+  startBattle(pickMe, others[Math.floor(Math.random() * others.length)].id);
+});
+$('#optAdd').addEventListener('change', e => settings.add = e.target.checked);
+$('#optFoe').addEventListener('change', e => settings.foe = +e.target.value);
+
+// ---------- battle: fighting ----------
+function hud(side) {
+  const s = B[side], m = byId(s.id), pct = Math.max(0, s.hp / s.max * 100);
+  $(side === 'p' ? '#hudYou' : '#hudFoe').innerHTML = `<h3>${side === 'e' ? 'Wild ' : ''}${esc(m.name)} <span class="chip ${esc(m.type)}">${esc(m.type)}</span>${healer(m)}</h3>
+    <div class="bar"><i class="${pct <= 25 ? 'low' : pct <= 50 ? 'mid' : ''}" style="width:${pct}%"></i></div>
+    <div class="hp">${fmt(s.hp)} <small>/ ${fmt(s.max)} health</small></div>`;
+}
+function log(html) { $('#log').insertAdjacentHTML('afterbegin', `<li>${html}</li>`); }
+function say(html, cls) { const el = $('#say'); el.className = 'say' + (cls ? ' ' + cls : ''); el.innerHTML = html; }
+
+function startBattle(pid, eid) {
+  const p = byId(pid), e = byId(eid);
+  const pm = maxHp(p), em = maxHp(e);
+  B = { p: { id: pid, hp: pm, max: pm, healed: false, used: {} }, e: { id: eid, hp: em, max: em, healed: false, used: {} }, right: 0, asked: 0, over: false };
+  $('#pick').hidden = true; $('#fight').hidden = false;
+  $('#sprYou').innerHTML = big(p);
+  $('#sprFoe').innerHTML = `<div class="flip">${big(e)}</div>`;
+  const ar = window.MM_ARENA && window.MM_ARENA[HOME[e.type]];
+  $('#bg').innerHTML = ar || '';
+  $('.arena').classList.toggle('art', !!ar);
+  anim('reset', $('#sprYou')); anim('reset', $('#sprFoe'));
+  $('#log').innerHTML = ''; $('#tray').innerHTML = '';
+  hud('p'); hud('e');
+  const pf = p.spd > e.spd || (p.spd === e.spd && Math.random() < 0.5);
+  log(`<b>${esc(p.name)}</b> (speed ${p.spd}) vs <b>wild ${esc(e.name)}</b> (speed ${e.spd}). ${pf ? esc(p.name) : esc(e.name)} goes first.`);
+  scrollTo({ top: 0 });
+  if (pf) playerTurn(); else foeTurn();
+}
+
+function playerTurn() {
+  if (B.over) return;
+  const m = byId(B.p.id), foe = byId(B.e.id);
+  say(`Your turn. What should ${esc(m.name)} do?`);
+  $('#act').innerHTML = `<div class="moves">${m.moves.map((v, i) => {
+    const spent = v.max && (B.p.used[i] || 0) >= v.max;
+    const off = v.heal && (B.p.healed || B.p.hp >= B.p.max || spent);
+    const why = v.heal ? (spent ? 'Already used this battle' : B.p.hp >= B.p.max ? 'Already at full health' : B.p.healed ? 'Can’t heal two turns in a row' : `Heal yourself · about ${fmt(Math.round(avgMove(v) * G().k))}${v.max ? ' · once per battle' : ''}`) : `Attack · about ${fmt(Math.round(avgMove(v, foe.type) * G().k))} damage against ${foe.type}s`;
+    return `<button class="move${v.heal ? ' heal' : ''}" data-i="${i}"${off ? ' disabled' : ''}><b>${esc(v.name)}</b>${diceIcons(v.dice)}<em>${why}</em></button>`;
+  }).join('')}</div>`;
+  $('#act .moves').addEventListener('click', e => { const b = e.target.closest('.move'); if (b && !b.disabled) useMove(+b.dataset.i); });
+  $('#act .move:not(:disabled)')?.focus({ preventScroll: true });
+}
+
+// Ask a number; resolves with the typed number.
+function ask(html, note) {
+  return new Promise(res => {
+    $('#act').innerHTML = `<form class="q" id="qf"><p>${note}</p>${html}<div class="qbtns"><button class="btn" type="submit">Check</button></div></form>`;
+    const inp = $('#qa'); inp.focus({ preventScroll: true });
+    $('#qf').addEventListener('submit', e => {
+      e.preventDefault();
+      const v = inp.value.replace(/[,\s]/g, ''); if (!/^\d+$/.test(v)) { inp.focus(); return; }
+      res(+v);
+    });
+  });
+}
+const ansBox = '<input class="ans" id="qa" inputmode="numeric" autocomplete="off" aria-label="Your answer">';
+function colSum(a, op, b) { return `<div class="col"><span>${fmt(a)}</span><span class="op"><span>${op}</span><span>${fmt(b)}</span></span><hr>${ansBox}</div>`; }
+function okBtn(label) {
+  return new Promise(res => {
+    $('#act').innerHTML = `<div class="qbtns"><button class="btn" id="okb">${label}</button></div>`;
+    const b = $('#okb'); b.focus({ preventScroll: true }); b.addEventListener('click', () => res(), { once: true });
+  });
+}
+function partsText(rolled) {
+  const multi = rolled.length > 1;
+  return rolled.map(d => {
+    let t = d.k === 'x' ? `${d.face} × ${d.m}` : d.k === 'b' ? `${d.face} + ${d.n}` : d.k === 't' && d.value !== d.face ? `${d.face} × ${d.m}` : `${d.face}`;
+    return multi && t.includes(' ') ? `(${t})` : t;
+  }).join(' + ');
+}
+
+let lastScaled = null;
+async function useMove(i) {
+  const me = B.p, foeS = B.e, m = byId(me.id), foe = byId(foeS.id), mv = m.moves[i];
+  $('#act').innerHTML = '';
+  me.used[i] = (me.used[i] || 0) + 1;
+  const dice = MM.parseDice(mv.dice);
+  const rolled = MM.rollDice(dice, mv.heal ? null : foe.type);
+  say(`${esc(m.name)} uses ${esc(mv.name)}!`);
+  await rollInto($('#tray'), rolled);
+  const base = MM.total(rolled);
+  let amt = base, graze = false;
+  const typeBoost = rolled.some(d => d.k === 't' && d.value !== d.face);
+
+  if (G().add && settings.add && MM.kidsAdd(dice)) {
+    B.asked++;
+    const a = await ask(`<div class="row">${rolled.map(d => d.face).join(' + ')} = ${ansBox}</div>`, 'Add up the dice.');
+    if (a === amt) { B.right++; say(`Yes! The dice make ${fmt(amt)}.`, 'good'); await wait(700); }
+    else { graze = true; say(`Not quite: ${rolled.map(d => d.face).join(' + ')} = ${fmt(amt)}.<small>${mv.heal ? 'Patch-up' : 'Graze'}! That's half power: ${MM.half(amt)}.</small>`, 'bad'); await okBtn('Got it'); }
+  } else {
+    lastScaled = scale(base);
+    say(`${esc(mv.name)}: ${partsText(rolled)} = <b>${base}</b>${G().k > 1 ? ` → <b>${fmt(lastScaled)}</b> ${mv.heal ? 'healing' : 'damage'}` : ''}${typeBoost ? `<small>Its ${esc(rolled.find(d => d.k === 't').tok)} die doubles against ${foe.type}s!</small>` : ''}`);
+    await wait(900);
+  }
+  // scale() is random above grade 3, so roll it once
+  amt = G().k > 1 ? (lastScaled ?? scale(base)) : base; lastScaled = null;
+  if (graze) amt = MM.half(amt);
+
+  if (mv.heal) {
+    const cur = me.hp, full = amt;
+    B.asked++;
+    const a = await ask(colSum(cur, '+', amt), `${esc(m.name)} has ${fmt(cur)} health and heals ${fmt(amt)}. What's its new health?`);
+    const right = a === cur + full;
+    if (right) B.right++;
+    const halvedNow = !right && !graze;
+    if (halvedNow) { graze = true; amt = MM.half(amt); }
+    const newHp = Math.min(me.max, cur + amt);
+    await anim('heal', $('#sprYou'));
+    me.hp = newHp; me.healed = true; hud('p');
+    const capped = cur + amt > me.max ? ` (full health is ${fmt(me.max)})` : '';
+    if (right) { say(`Correct! ${fmt(cur)} + ${fmt(full)} = ${fmt(cur + full)}.<small>${esc(m.name)} now has ${fmt(newHp)}${capped}.</small>`, 'good'); log(`<b>${esc(m.name)}</b> used ${esc(mv.name)}${graze ? ' (Patch-up)' : ''}: ${fmt(cur)} + ${fmt(full)} → ${fmt(newHp)}.`); await wait(1100); }
+    else { say(`Not quite: ${fmt(cur)} + ${fmt(full)} = ${fmt(cur + full)}.<small>${halvedNow ? `Patch-up! You only heal half: ${fmt(amt)}. ` : ''}${esc(m.name)} now has ${fmt(newHp)}${capped}.</small>`, 'bad'); log(`<b>${esc(m.name)}</b> used ${esc(mv.name)} (Patch-up): healed ${fmt(amt)} → ${fmt(newHp)}.`); await okBtn('Got it'); }
+  } else {
+    const cur = foeS.hp;
+    let correct = true, a = null;
+    if (amt >= cur) {
+      say(`${fmt(amt)} is at least as much as ${esc(foe.name)}'s ${fmt(cur)} health. Knockout!`, 'good'); await wait(900);
+    } else {
+      B.asked++;
+      a = await ask(colSum(cur, '−', amt), `${esc(foe.name)} has ${fmt(cur)} health and takes ${fmt(amt)} damage. What's its new health?`);
+      correct = a === cur - amt;
+      if (correct) B.right++;
+    }
+    const full = amt, halvedNow = !correct && !graze;
+    if (halvedNow) { graze = true; amt = MM.half(amt); }
+    await anim(graze ? 'graze' : 'attack', $('#sprYou'), $('#sprFoe'));
+    foeS.hp = Math.max(0, cur - amt); me.healed = false; hud('e');
+    if (!correct) { say(`Not quite: ${fmt(cur)} − ${fmt(full)} = ${fmt(cur - full)}.<small>${halvedNow ? `Graze! The hit only does half: ${fmt(amt)}. ` : ''}${esc(foe.name)} now has ${fmt(foeS.hp)}.</small>`, 'bad'); log(`<b>${esc(m.name)}</b> used ${esc(mv.name)}: Graze for ${fmt(amt)} → ${foe.name} at ${fmt(foeS.hp)}.`); await okBtn('Got it'); }
+    else { if (a !== null) say(`Correct! ${fmt(cur)} − ${fmt(amt)} = ${fmt(foeS.hp)}.`, 'good'); log(`<b>${esc(m.name)}</b> used ${esc(mv.name)}${graze ? ' (Graze)' : ''}: ${fmt(cur)} − ${fmt(amt)} = ${fmt(foeS.hp)}.`); await wait(900); }
+    if (foeS.hp === 0) return end(true);
+  }
+  foeTurn();
+}
+
+async function foeTurn() {
+  if (B.over) return;
+  const me = B.e, m = byId(me.id), you = byId(B.p.id);
+  $('#act').innerHTML = '';
+  const i = MM.chooseMove(Object.assign({}, m, { hp: me.max }), me.hp, me.healed, you.type, Math.random, me.used);
+  const mv = m.moves[i];
+  me.used[i] = (me.used[i] || 0) + 1;
+  say(`Wild ${esc(m.name)} uses ${esc(mv.name)}!`);
+  await wait(500);
+  const rolled = MM.rollDice(MM.parseDice(mv.dice), mv.heal ? null : you.type);
+  await rollInto($('#tray'), rolled);
+  let amt = scale(MM.total(rolled));
+  const slip = Math.random() * 100 < settings.foe;
+  if (slip) amt = MM.half(amt);
+  if (mv.heal) {
+    const cur = me.hp; me.hp = Math.min(me.max, cur + amt); me.healed = true;
+    await anim('heal', $('#sprFoe')); hud('e');
+    say(`${slip ? 'Patch-up! ' : ''}Wild ${esc(m.name)} heals ${fmt(amt)}: ${fmt(cur)} + ${fmt(amt)} = ${fmt(cur + amt)}${cur + amt > me.max ? `, capped at ${fmt(me.max)}` : ''}.`);
+    log(`<b>Wild ${esc(m.name)}</b> used ${esc(mv.name)}${slip ? ' (Patch-up)' : ''}: healed to ${fmt(me.hp)}.`);
+  } else {
+    const cur = B.p.hp; B.p.hp = Math.max(0, cur - amt); me.healed = false;
+    await anim(slip ? 'graze' : 'attack', $('#sprFoe'), $('#sprYou')); hud('p');
+    say(`${slip ? 'Graze! ' : ''}${G().k > 1 ? `Dice ${MM.total(rolled)} →` : `${partsText(rolled)}${rolled.length > 1 || rolled[0].k !== 'w' ? ` = ${MM.total(rolled)}` : ''}`}${slip ? ` halved to ${fmt(amt)}` : ` ${fmt(amt)}`} damage. ${esc(you.name)}: ${fmt(cur)} − ${fmt(amt)} = ${fmt(B.p.hp)}${cur - amt < 0 ? ' (0)' : ''}.`.replace(/ = -\d+ \(0\)/, ' → 0'));
+    log(`<b>Wild ${esc(m.name)}</b> used ${esc(mv.name)}${slip ? ' (Graze)' : ''}: ${fmt(cur)} − ${fmt(amt)} → ${fmt(B.p.hp)}.`);
+  }
+  await wait(1300);
+  if (B.p.hp === 0) return end(false);
+  playerTurn();
+}
+
+async function end(won) {
+  B.over = true;
+  const loser = won ? '#sprFoe' : '#sprYou';
+  await anim('faint', $(loser));
+  const p = byId(B.p.id), e = byId(B.e.id);
+  say(`${won ? `You win! Wild ${esc(e.name)} is knocked out.` : `${esc(p.name)} is knocked out. Wild ${esc(e.name)} wins this time.`}<small>Sums right: ${B.right} of ${B.asked}.</small>`, won ? 'good' : 'bad');
+  $('#act').innerHTML = `<div class="qbtns"><button class="btn sun" id="again">Rematch</button><button class="btn alt" id="newb">New battle</button></div>`;
+  $('#again').addEventListener('click', () => startBattle(B.p.id, B.e.id));
+  $('#newb').addEventListener('click', () => { B = null; pickMe = null; renderGrid(); });
+  $('#again').focus({ preventScroll: true });
+}
+
+// ---------- balance lab ----------
+const lab = { ran: false, busy: false, res: null };
+$('#acc').addEventListener('input', e => $('#accV').textContent = e.target.value + '%');
+async function roundRobinAsync(R, opt, onRow) {
+  const N = R.length, n = opt.n;
+  const win = Array.from({ length: N }, () => new Array(N).fill(null));
+  const st = R.map(() => ({ w: 0, g: 0, t: 0 }));
+  let T = 0, G = 0;
+  for (let x = 0; x < N; x++) {
+    for (let y = x + 1; y < N; y++) {
+      let wx = 0, t = 0;
+      for (let k = 0; k < n; k++) { const r = MM.fight(R[x], R[y], opt); wx += r.winner === 0 ? 1 : r.winner === -1 ? 0.5 : 0; t += r.turns; }
+      win[x][y] = wx / n; win[y][x] = 1 - wx / n;
+      st[x].w += wx; st[y].w += n - wx; st[x].g += n; st[y].g += n; st[x].t += t; st[y].t += t; T += t; G += n;
+    }
+    if (onRow) onRow(x + 1, N);
+    await wait(0);
+  }
+  return { win, rate: st.map(s => s.w / s.g), turns: st.map(s => s.t / s.g), avgTurns: T / G };
+}
+const labOpt = () => ({ acc: +$('#acc').value / 100, n: +$('#nGames').value, addStep: settings.add });
+function busy(on) { lab.busy = on; $('#run').disabled = $('#tune').disabled = on; }
+async function runLab() {
+  if (lab.busy) return; busy(true); lab.ran = true;
+  const res = await roundRobinAsync(roster, labOpt(), (i, N) => $('#prog').textContent = `Testing… ${Math.round(i / N * 100)}%`);
+  $('#prog').textContent = `${(roster.length * (roster.length - 1) / 2 * labOpt().n).toLocaleString()} battles run`;
+  lab.res = res; renderLab(); busy(false);
+}
+$('#run').addEventListener('click', runLab);
+$('#tune').addEventListener('click', async () => {
+  if (lab.busy) return; busy(true);
+  const opt = Object.assign(labOpt(), { n: 150 });
+  for (let it = 0; it < 10; it++) {
+    const r = await roundRobinAsync(roster, opt, (i, N) => $('#prog').textContent = `Balancing, round ${it + 1} of 10…`);
+    roster.forEach((m, i) => m.hp = Math.max(8, Math.round(m.hp * Math.pow(0.5 / Math.min(0.97, Math.max(0.03, r.rate[i])), 0.3))));
+  }
+  saveRoster(); busy(false); runLab();
+});
+function status(r) { return r > 0.6 ? 'hi' : r < 0.4 ? 'lo' : ''; }
+function renderLab() {
+  const { rate, turns, avgTurns, win } = lab.res;
+  const idx = roster.map((m, i) => i).sort((a, b) => rate[b] - rate[a]);
+  const out = idx.filter(i => status(rate[i]));
+  const lo = Math.min(...rate), hi = Math.max(...rate);
+  const best = idx[0], worst = idx[idx.length - 1];
+  $('#finding').textContent = out.length === 0
+    ? `All ${roster.length} monsters are fair: every one wins between ${Math.round(lo * 100)}% and ${Math.round(hi * 100)}% of its battles`
+    : `${out.length} of ${roster.length} monsters are out of balance; ${roster[best].name} wins ${Math.round(rate[best] * 100)}% and ${roster[worst].name} only ${Math.round(rate[worst] * 100)}%`;
+  const lop = { v: 0, i: 0, j: 0 };
+  win.forEach((row, i) => row.forEach((v, j) => { if (v !== null && v > lop.v) Object.assign(lop, { v, i, j }); }));
+  const longest = roster.map((m, i) => i).sort((a, b) => turns[b] - turns[a])[0];
+  $('#figs').innerHTML = [
+    [`${Math.round(lo * 100)}–${Math.round(hi * 100)}%`, 'range of win rates', out.length > 0],
+    [out.length, 'monsters outside 40–60%', out.length > 0],
+    [`${Math.round(lop.v * 100)}%`, `biggest type counter: ${roster[lop.i].name} beats ${roster[lop.j].name}`, false],
+    [avgTurns.toFixed(1), 'turns in an average battle (both sides)', false],
+    [turns[longest].toFixed(1), `turns in ${roster[longest].name}'s battles, the longest`, turns[longest] > 14],
+  ].map(([b, s, w]) => `<div class="fig${w ? ' warn' : ''}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+  $('#bars').innerHTML = idx.map(i => {
+    const m = roster[i], r = rate[i];
+    return `<div class="br" data-tip="${esc(`${m.name} (${m.type}) wins ${(r * 100).toFixed(1)}% · battles last ${turns[i].toFixed(1)} turns on average · health ${m.hp}, speed ${m.spd}`)}"><span class="spr">${icon(m)}</span><span>${esc(m.name)}</span><div class="trk"><div class="band"></div><i class="${status(r)}" style="width:${r * 100}%"></i><div class="mid50"></div></div><span class="pct">${Math.round(r * 100)}%</span></div>`;
+  }).join('');
+  const N = roster.length;
+  const cell = v => { if (v === null) return 'var(--mid)'; const d = (v - 0.5) * 2, c = d > 0 ? 'var(--pos)' : 'var(--neg)'; return `color-mix(in oklab, ${c} ${Math.round(Math.abs(d) * 100)}%, var(--mid))`; };
+  let h = `<div class="h"></div>` + idx.map(j => `<div class="h spr" data-tip="${esc(roster[j].name)}">${icon(roster[j])}</div>`).join('');
+  for (const i of idx) {
+    h += `<div class="rh"><span class="spr">${icon(roster[i])}</span>${esc(roster[i].name)}</div>`;
+    h += idx.map(j => {
+      const v = win[i][j];
+      if (v === null) return `<div class="c" style="background:var(--mid)"></div>`;
+      const strong = Math.abs(v - 0.5) > 0.3;
+      return `<div class="c" style="background:${cell(v)};color:${strong ? '#fff' : 'var(--ink)'}" data-tip="${esc(`${roster[i].name} beats ${roster[j].name} ${Math.round(v * 100)}% of the time`)}">${Math.round(v * 100)}</div>`;
+    }).join('');
+  }
+  $('#mx').style.gridTemplateColumns = `auto repeat(${N},30px)`;
+  $('#mx').innerHTML = h;
+}
+// tooltips
+const tip = $('#tip');
+document.addEventListener('pointermove', e => {
+  const t = e.target.closest && e.target.closest('[data-tip]');
+  if (!t) { tip.style.display = 'none'; return; }
+  tip.textContent = t.dataset.tip; tip.style.display = 'block';
+  const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8);
+  tip.style.left = x + 'px'; tip.style.top = (e.clientY + 18) + 'px';
+});
+
+// ---------- roster editor ----------
+function renderTable() {
+  $('#tbl tbody').innerHTML = roster.map((m, r) => `<tr data-r="${r}">
+    <td><span class="who"><span class="spr">${icon(m)}</span>${esc(m.name)}</span></td>
+    <td><select id="t-${r}" data-f="type" aria-label="Type">${MM.TYPES.map(t => `<option${t === m.type ? ' selected' : ''}>${t}</option>`).join('')}</select></td>
+    <td><input class="n" id="h-${r}" data-f="hp" inputmode="numeric" value="${m.hp}" aria-label="Health"></td>
+    <td><input class="n" id="s-${r}" data-f="spd" inputmode="numeric" value="${m.spd}" aria-label="Speed"></td>
+    ${[0, 1, 2].map(k => { const v = m.moves[k]; if (!v) return '<td></td>'; return `<td><div class="mvc"><input class="mn" id="mn-${r}-${k}" data-f="mn" data-k="${k}" value="${esc(v.name)}" aria-label="Move ${k + 1} name"><div><input class="d" id="md-${r}-${k}" data-f="md" data-k="${k}" value="${esc(v.dice)}" aria-label="Move ${k + 1} dice"><select id="mh-${r}-${k}" data-f="mh" data-k="${k}" aria-label="Move ${k + 1} kind"><option value="">Attack</option><option value="1"${v.heal ? ' selected' : ''}>Heal</option></select></div></div></td>`; }).join('')}
+    <td id="avg-${r}">${avgText(m)}</td></tr>`).join('');
+}
+function avgText(m) { try { return m.moves.map(v => `${v.heal ? 'heal ' : ''}${avgMove(v).toFixed(1)}`).join(' / '); } catch (e) { return '—'; } }
+$('#tbl').addEventListener('change', e => {
+  const el = e.target, tr = el.closest('tr'); if (!tr) return;
+  const m = roster[+tr.dataset.r], f = el.dataset.f, k = +el.dataset.k;
+  el.classList.remove('err');
+  if (f === 'type') m.type = el.value;
+  if (f === 'hp' || f === 'spd') { const v = parseInt(el.value, 10); if (!(v > 0 && v < 10000)) { el.classList.add('err'); return; } m[f] = v; }
+  if (f === 'mn') m.moves[k].name = el.value.trim() || `Move ${k + 1}`;
+  if (f === 'md') { try { const d = MM.parseDice(el.value); if (!d.length) throw 0; m.moves[k].dice = MM.diceStr(d); el.value = m.moves[k].dice; } catch (x) { el.classList.add('err'); el.title = x.message || 'Add at least one die'; return; } }
+  if (f === 'mh') { m.moves[k].heal = el.value === '1'; if (!m.moves[k].heal) delete m.moves[k].heal; }
+  if (m.moves.every(v => v.heal)) { m.moves[k].heal = false; delete m.moves[k].heal; el.value = ''; }
+  $('#avg-' + tr.dataset.r).textContent = avgText(m);
+  saveRoster(); lab.ran = false;
+});
+$('#reset').addEventListener('click', () => { roster = clone(MM.ROSTER); saveRoster(); lab.ran = false; renderTable(); });
+$('#copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(JSON.stringify(roster, null, 2)); $('#copied').textContent = 'Copied.'; }
+  catch (e) { $('#copied').textContent = 'Copy was blocked by the browser.'; }
+});
+
+// ---------- keep state across live reloads ----------
+window.claude?.hot?.snapshot?.(() => ({ roster }));
+const start = d => { if (d && validRoster(d.roster)) roster = d.roster; route(); };
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

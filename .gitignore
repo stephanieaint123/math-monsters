@@ -1,0 +1,10 @@
+# Only the game itself is published. Art tools and style tests stay local.
+realism-test/
+style-test/
+art3/kit-*/
+art3/BRIEF.md
+art3/make-manifest.js
+art2/beasts.js
+art2/robots.js
+art2/ghosts.js
+node_modules/
