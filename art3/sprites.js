@@ -19,7 +19,8 @@
   });
   W.MM_ARENA = W.MM_ARENA || {};
   arenas.forEach(function (n) {
-    W.MM_ARENA[n] = '<img class="mm-arena-img" src="art3/img/arena-' + n + '.webp" width="1600" height="900" alt="">';
+    var d = (W.MM_ART4_ARENAS || []).indexOf(n) >= 0 ? 'art4/img/' : 'art3/img/';
+    W.MM_ARENA[n] = '<img class="mm-arena-img" src="' + d + 'arena-' + n + '.webp" width="1600" height="900" alt="">';
   });
   var st = document.createElement('style');
   st.textContent =
