@@ -59,6 +59,7 @@
     // Resolves once a student is signed in (or at once when sign-in is off).
     ready: null,
     record,
+    saveWorld,
     signOut,
   };
   window.MMAccount = A;
@@ -191,6 +192,20 @@
     ls.del(K.tok);
     if (t) { try { await rpc('student_logout', { p_token: t }); } catch (e) {} }
     location.reload();
+  }
+
+  // Called by the map when the adventure changes (caught monsters, team, where you are).
+  let worldT = 0;
+  function saveWorld(w) {
+    const s = A.student; if (!s) return;
+    s.progress.world = w;
+    clearTimeout(worldT);
+    worldT = setTimeout(async () => {
+      try {
+        const ok = await rpc('student_save', { p_token: ls.get(K.tok), p_progress: s.progress });
+        if (ok === false) { ls.del(K.tok); setTimeout(() => askCode('Time to sign in again.'), 500); }
+      } catch (e) { /* offline: the next save sends everything again */ }
+    }, 800);
   }
 
   // Called by the game when a battle ends.

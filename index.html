@@ -176,11 +176,13 @@ td input.mn{width:9em}
 <body>
 <header><div class="wrap">
   <h1>Math Monsters</h1>
-  <nav aria-label="Sections"><a href="#battle" id="nav-battle">Battle</a><a href="#lab" id="nav-lab">Balance lab</a><a href="#roster" id="nav-roster">Roster</a></nav>
+  <nav aria-label="Sections"><a href="#map" id="nav-map">Adventure</a><a href="#battle" id="nav-battle">Battle</a><a href="#lab" id="nav-lab">Balance lab</a><a href="#roster" id="nav-roster">Roster</a></nav>
 </div></header>
 <main class="wrap">
 
-<section class="view" id="v-battle">
+<section class="view" id="v-map"><div id="mapRoot"></div></section>
+
+<section class="view" id="v-battle" hidden>
   <div id="gradePick" hidden>
     <h2 class="gtitle">What grade are you in?</h2>
     <div style="height:18px"></div>
@@ -205,7 +207,7 @@ td input.mn{width:9em}
     </div>
     <ol class="log" id="log"></ol>
   </div>
-  <div class="opts">
+  <div class="opts" id="opts">
     <label><input type="checkbox" id="optAdd" checked> Grade 3 adds up the dice (plain white, 2 to 4 dice)</label>
     <label>Opponent mistakes <select id="optFoe"><option value="0">Never</option><option value="15" selected>15% of turns</option><option value="30">30% of turns</option></select></label>
   </div>
@@ -248,6 +250,8 @@ td input.mn{width:9em}
 <script src="art3/sprites.js"></script>
 <script src="config.js"></script>
 <script src="account.js"></script>
+<script src="map/view.js"></script>
+<script src="map/world.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -307,13 +311,16 @@ const byId = id => roster.find(m => m.id === id);
 const avgMove = (mv, t) => MM.avgDice(MM.parseDice(mv.dice), t);
 
 // ---------- views ----------
-const VIEWS = ['battle', 'lab', 'roster'];
+const VIEWS = ['map', 'battle', 'lab', 'roster'];
 function route() {
-  const v = !ACC.student && VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'battle';
+  let v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'map';
+  if (ACC.student) v = B && B.wild && !B.wild.done ? 'battle' : 'map'; // students: the map, and battles from it
   VIEWS.forEach(n => { $('#v-' + n).hidden = n !== v; $('#nav-' + n).toggleAttribute('aria-current', n === v); if (n === v) $('#nav-' + n).setAttribute('aria-current', 'page'); });
   if (v === 'lab' && !lab.ran) runLab();
   if (v === 'roster') renderTable();
   if (v === 'battle' && !B) renderGrid();
+  if (v === 'map') startMap();
+  $('#opts').hidden = !!ACC.student || !!(B && B.wild);
 }
 addEventListener('hashchange', route);
 
@@ -387,10 +394,11 @@ function hud(side) {
 function log(html) { $('#log').insertAdjacentHTML('afterbegin', `<li>${html}</li>`); }
 function say(html, cls) { const el = $('#say'); el.className = 'say' + (cls ? ' ' + cls : ''); el.innerHTML = html; }
 
-function startBattle(pid, eid) {
+function startBattle(pid, eid, wild) {
   const p = byId(pid), e = byId(eid);
   const pm = maxHp(p), em = maxHp(e);
-  B = { p: { id: pid, hp: pm, max: pm, healed: false, used: {} }, e: { id: eid, hp: em, max: em, healed: false, used: {} }, right: 0, asked: 0, over: false };
+  const ph = wild && wild.frac != null ? Math.max(1, Math.round(pm * wild.frac)) : pm;
+  B = { p: { id: pid, hp: ph, max: pm, healed: false, used: {} }, e: { id: eid, hp: em, max: em, healed: false, used: {} }, right: 0, asked: 0, over: false, wild: wild || null };
   $('#pick').hidden = true; $('#fight').hidden = false;
   $('#sprYou').innerHTML = big(p);
   $('#sprFoe').innerHTML = `<div class="flip">${big(e)}</div>`;
@@ -416,7 +424,9 @@ function playerTurn() {
     const why = v.heal ? (spent ? 'Already used this battle' : B.p.hp >= B.p.max ? 'Already at full health' : B.p.healed ? 'Can’t heal two turns in a row' : `Heal yourself · about ${fmt(Math.round(avgMove(v) * G().k))}${v.max ? ' · once per battle' : ''}`) : `Attack · about ${fmt(Math.round(avgMove(v, foe.type) * G().k))} damage against ${foe.type}s`;
     return `<button class="move${v.heal ? ' heal' : ''}" data-i="${i}"${off ? ' disabled' : ''}><b>${esc(v.name)}</b>${diceIcons(v.dice)}<em>${why}</em></button>`;
   }).join('')}</div>`;
+  if (B.wild) $('#act').insertAdjacentHTML('beforeend', `<div class="qbtns" style="margin-top:10px"><button class="btn alt" id="runAway">Run away</button></div>`);
   $('#act .moves').addEventListener('click', e => { const b = e.target.closest('.move'); if (b && !b.disabled) useMove(+b.dataset.i); });
+  $('#runAway')?.addEventListener('click', () => { B.over = true; finishWild({ won: false, ran: true }); });
   $('#act .move:not(:disabled)')?.focus({ preventScroll: true });
 }
 
@@ -548,10 +558,52 @@ async function end(won) {
   const p = byId(B.p.id), e = byId(B.e.id);
   ACC.record({ won, right: B.right, asked: B.asked, monster: B.p.id });
   say(`${won ? `You win! Wild ${esc(e.name)} is knocked out.` : `${esc(p.name)} is knocked out. Wild ${esc(e.name)} wins this time.`}<small>Sums right: ${B.right} of ${B.asked}.</small>`, won ? 'good' : 'bad');
+  if (B.wild) {
+    $('#act').innerHTML = `<div class="qbtns"><button class="btn sun" id="tomap">${won ? `Catch ${esc(e.name)}!` : 'Back to the map'}</button></div>`;
+    $('#tomap').addEventListener('click', () => finishWild({ won }), { once: true });
+    $('#tomap').focus({ preventScroll: true });
+    return;
+  }
   $('#act').innerHTML = `<div class="qbtns"><button class="btn sun" id="again">Rematch</button><button class="btn alt" id="newb">New battle</button></div>`;
   $('#again').addEventListener('click', () => startBattle(B.p.id, B.e.id));
   $('#newb').addEventListener('click', () => { B = null; pickMe = null; renderGrid(); });
   $('#again').focus({ preventScroll: true });
+}
+
+function finishWild(r) {
+  const w = B.wild; if (!w || w.done) return;
+  w.done = true;
+  const res = { won: !!r.won, ran: !!r.ran, hp: B.p.hp, max: B.p.max };
+  B = null;
+  w.resolve(res);
+}
+
+// ---------- the map ----------
+let world = null;
+const WKEY = 'mm-world';
+function startMap() {
+  if (world || !window.MMWorld || !window.MMMapView) return;
+  if (!grade) { grade = 3; } // guests without a grade start at grade 3
+  world = MMWorld.start({
+    el: $('#mapRoot'),
+    byId: id => byId(id) || MM.ROSTER.find(m => m.id === id),
+    icon,
+    battle: ({ pid, frac, eid }) => new Promise(resolve => {
+      location.hash = '#battle';
+      startBattle(pid, eid, { frac, resolve, done: false });
+      $('#opts').hidden = true;
+      route();
+    }),
+    show: which => { location.hash = '#' + which; route(); },
+    load: () => {
+      if (ACC.student) return (ACC.student.progress || {}).world || null;
+      try { return JSON.parse(localStorage.getItem(WKEY)); } catch (e) { return null; }
+    },
+    save: w => {
+      if (ACC.student) ACC.saveWorld(w);
+      else { try { localStorage.setItem(WKEY, JSON.stringify(w)); } catch (e) {} }
+    },
+  });
 }
 
 // ---------- balance lab ----------
@@ -681,7 +733,7 @@ const start = async d => {
     grade = GRADES[me.grade] ? me.grade : 3;
     roster = clone(MM.ROSTER);
     $('nav').hidden = true;
-    if (location.hash && location.hash !== '#battle') history.replaceState(null, '', '#battle');
+    if (location.hash && location.hash !== '#map') history.replaceState(null, '', '#map');
   }
   route();
 };

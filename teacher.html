@@ -168,7 +168,7 @@ td select{min-height:36px;padding:2px 6px}
         <h3 style="margin-bottom:10px">Students</h3>
         <p class="note" id="empty" hidden>No students yet. Add some above.</p>
         <table id="tbl" hidden>
-          <thead><tr><th>Name</th><th>Grade</th><th>Secret monster</th><th class="num">Battles</th><th class="num">Wins</th><th class="num">Sums right</th><th>Last played</th><th></th></tr></thead>
+          <thead><tr><th>Name</th><th>Grade</th><th>Secret monster</th><th class="num">Battles</th><th class="num">Wins</th><th class="num">Monsters caught</th><th class="num">Sums right</th><th>Last played</th><th></th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
         <div class="msg" id="rowMsg" role="status"></div>
@@ -330,6 +330,7 @@ function renderStudents() {
       <td data-l="Secret monster"><span class="mon"><img src="${pic(s.picture)}" alt="">${esc(monName(s.picture))}</span></td>
       <td class="num" data-l="Battles">${p.battles || 0}</td>
       <td class="num" data-l="Wins">${p.wins || 0}</td>
+      <td class="num" data-l="Monsters caught">${p.world && p.world.caught ? Object.keys(p.world.caught).length : 0}</td>
       <td class="num" data-l="Sums right">${pct}${p.asked ? ` <span class="note">(${p.right || 0}/${p.asked})</span>` : ''}</td>
       <td data-l="Last played">${esc(ago(p.last || s.last_seen))}</td>
       <td class="acts-c"><div class="acts">${locked ? '<button class="btn sun small" data-a="unlock">Unlock</button>' : ''}<button class="btn alt small" data-a="pic">New monster</button><button class="btn danger small" data-a="del">Remove</button></div></td>
