@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Map view test</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0c2325; font-family: Fredoka, Nunito, system-ui, sans-serif; }
+  #map { position: fixed; inset: 0; }
+  #bar { position: fixed; left: 8px; top: 8px; display: flex; gap: 6px; flex-wrap: wrap; z-index: 2; }
+  #bar button { font: 600 14px/1 inherit; padding: 9px 12px; border-radius: 12px; border: 2px solid #0e5a5c; background: #fffaf0; color: #1d2a2b; }
+</style>
+</head>
+<body>
+<!-- TEST PAGE ONLY (art side). The real game logic lives in map/world.js. Add ?grid to the address to show the grid. -->
+<div id="map"></div>
+<div id="bar">
+  <button id="bGrid">Grid</button><button id="bEnc">Encounter</button><button id="bSwap">Other map</button>
+</div>
+<script src="view.js"></script>
+<script>
+(async function () {
+  const view = MMMapView.create(document.getElementById('map'));
+  const maps = {};
+  for (const id of ['home', 'forest']) maps[id] = await (await fetch('maps/' + id + '.json')).json();
+  let map = null, pos = null, grid = /[?&]grid/.test(location.search), sayTimer = 0, busy = false;
+  const walkable = c => c !== '#' && c !== 'L';
+  const say = (t) => { view.say(t); clearTimeout(sayTimer); sayTimer = setTimeout(() => view.say(null), 2200); };
+  async function enter(id, at, face) { map = maps[id]; await view.load(map); pos = { x: at[0], y: at[1] }; view.place(pos.x, pos.y, face || 'down'); view.debugGrid(grid); }
+  function bfs(from, to) {   // shortest path over walkable tiles; returns [[x,y],...] without the start, or null
+    const key = (x, y) => y * map.cols + x, prev = new Map([[key(from.x, from.y), -1]]), q = [[from.x, from.y]];
+    for (let i = 0; i < q.length; i++) {
+      const [x, y] = q[i];
+      if (x === to.x && y === to.y) { const out = []; let k = key(x, y); while (prev.get(k) !== -1) { out.unshift([k % map.cols, Math.floor(k / map.cols)]); k = prev.get(k); } return out; }
+      for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= map.cols || ny >= map.rows || !walkable(map.grid[ny][nx]) || prev.has(key(nx, ny))) continue; prev.set(key(nx, ny), key(x, y)); q.push([nx, ny]); }
+    }
+    return null;
+  }
+  async function go(tx, ty) {
+    if (busy) return;
+    const c = map.grid[ty][tx];
+    if (c === 'L') { say('This way is coming soon!'); return; }
+    if (!walkable(c)) return;
+    view.cancel();
+    const path = bfs(pos, { x: tx, y: ty }); if (!path || !path.length) return;
+    view.marker(tx, ty);
+    let exit = null;
+    const end = await view.walk(path, async (x, y) => {
+      pos = { x, y };
+      const ch = map.grid[y][x];
+      if (ch === 'g' || ch === 'G') { view.rustle(x, y); if (Math.random() < 0.12) { busy = true; await view.encounter(); busy = false; say(ch === 'G' ? 'A rare wild monster appears!' : 'A wild monster appears!'); return false; } }
+      if (ch === 'H') say('Your team is healed!');
+      if (ch === 'M') say('The monster box opens.');
+      if (map.exits[ch]) { exit = map.exits[ch]; return false; }
+    });
+    pos = end;
+    if (end.x === tx && end.y === ty || exit) view.marker(null);
+    if (exit) await enter(exit.to, exit.at, exit.face);
+  }
+  view.onTap(go);
+  addEventListener('keydown', e => { const d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key]; if (d && map) { e.preventDefault(); const x = pos.x + d[0], y = pos.y + d[1]; if (x >= 0 && y >= 0 && x < map.cols && y < map.rows) go(x, y); } });
+  document.getElementById('bGrid').onclick = () => { grid = !grid; view.debugGrid(grid); };
+  document.getElementById('bEnc').onclick = () => view.encounter();
+  document.getElementById('bSwap').onclick = () => { const id = map.id === 'home' ? 'forest' : 'home'; enter(id, maps[id].spawn); };
+  await enter('home', maps.home.spawn);
+  window.demo = { view, maps, go, get pos() { return pos; }, get map() { return map; }, enter };
+})();
+</script>
+</body>
+</html>
