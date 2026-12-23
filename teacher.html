@@ -199,6 +199,7 @@ const friendly = e => {
   if (/already registered/i.test(m)) return 'There is already an account with that email. Sign in instead.';
   if (/students_class_id_first_name_key|duplicate key/i.test(m)) return 'That name is already in this class. Add a letter, like “Sam B”.';
   if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Can’t reach the server. Check the internet and try again.';
+  if (/rate limit|not authorized|sending.*email|confirmation email/i.test(m)) return 'The sign-up email couldn’t be sent. In Supabase, add your account under Authentication → Users → Add user, and tick “Auto Confirm User”. Then sign in here.';
   return m;
 };
 
